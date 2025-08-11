@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cozy Pantry — Recipes, Pantry & Converter</title>
+  <style>
+    :root{
+      /* Warm, cozy & girly palette */
+      --cream:#FBF7F3;
+      --offwhite:#FFFDFC;
+      --beige:#F2E7DA;
+      --beige-2:#EADCCD;
+      --rose-50:#FCEAF1;
+      --rose-100:#F7D7E4;
+      --rose-200:#EFBFD2;
+      --rose-300:#E4A3C0;
+      --rose-400:#D786AA;
+      --rose-600:#B25B83;
+      --choco:#3B2F2F;
+      --muted:#6B5E57;
+      --shadow: 0 8px 24px rgba(59,47,47,.08);
+      --radius: 18px;
+    }
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: linear-gradient(180deg,var(--cream), var(--offwhite));
+      color:var(--choco);
+      font-family: ui-rounded, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      line-height:1.4;
+    }
+    .app{
+      max-width:1100px;
+      margin-inline:auto;
+      padding:16px; padding-bottom:32px;
+    }
+    header{
+      display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+      background: linear-gradient(180deg,var(--rose-50),var(--offwhite));
+      border:1px solid var(--beige-2);
+      padding:14px 16px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      position:sticky; top:10px; z-index:5;
+    }
+    .logo{
+      display:flex; align-items:center; gap:10px;
+    }
+    .logo .mark{
+      width:36px; height:36px; border-radius:12px;
+      background: radial-gradient(100% 100% at 30% 30%, var(--rose-300), var(--rose-100));
+      border:1px solid var(--rose-200);
+      box-shadow: 0 6px 14px rgba(215,134,170,.25) inset, var(--shadow);
+    }
+    h1{font-size:1.25rem; margin:0}
+    .tabs{margin-left:auto; display:flex; gap:6px; flex-wrap:wrap}
+    .tab-btn{
+      appearance:none; border:1px solid var(--rose-200); background:var(--offwhite);
+      padding:8px 12px; border-radius:999px; cursor:pointer; font-weight:600; color:var(--muted);
+    }
+    .tab-btn.active{ background:var(--rose-200); color:#3b1f2a; border-color:var(--rose-300)}
+
+    .section{margin-top:16px;}
+    .panel{
+      background: var(--offwhite);
+      border:1px solid var(--beige-2);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:14px;
+    }
+    .grid{
+      display:grid; gap:12px;
+      grid-template-columns: repeat(12, 1fr);
+    }
+    .col-12{grid-column: span 12}
+    .col-8{grid-column: span 8}
+    .col-6{grid-column: span 6}
+    .col-4{grid-column: span 4}
+    .col-3{grid-column: span 3}
+    @media (max-width: 900px){ .col-8{grid-column: span 12} .col-6{grid-column: span 12} .col-4{grid-column: span 12} .col-3{grid-column: span 6}}
+    @media (max-width: 560px){ .col-3{grid-column: span 12}}
+
+    .pill{
+      display:inline-flex; align-items:center; gap:6px; padding:6px 10px;
+      background: var(--beige);
+      border:1px solid var(--beige-2);
+      border-radius:999px; font-size:.9rem;
+    }
+    .pill .x{cursor:pointer; opacity:.6}
+
+    input[type="text"], input[type="number"], textarea, select{
+      width:100%; box-sizing:border-box; border-radius:12px; border:1px solid var(--beige-2);
+      padding:10px 12px; background: #fff; color:var(--choco);
+      font-size:1rem;
+    }
+    textarea{min-height:100px; resize:vertical}
+    .btn{ appearance:none; border:none; background:var(--rose-300); color:#2A0F18;
+      font-weight:700; padding:10px 14px; border-radius:12px; cursor:pointer; box-shadow: var(--shadow);
+    }
+    .btn.secondary{ background: var(--rose-100); color:#3b1f2a}
+    .btn.ghost{ background: #fff; border:1px solid var(--rose-200); color: var(--muted)}
+    .btn:disabled{ opacity:.5; cursor:not-allowed}
+
+    .chips{ display:flex; flex-wrap:wrap; gap:8px}
+
+    /* Recipe cards */
+    .cards{ display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:12px }
+    .card{
+      background: linear-gradient(180deg,#fff, var(--offwhite));
+      border:1px solid var(--beige-2); border-radius:16px; overflow:hidden; box-shadow: var(--shadow);
+      display:flex; flex-direction:column; min-height:260px;
+    }
+    .card img{ width:100%; height:160px; object-fit:cover; background:var(--beige)}
+    .card .content{ padding:12px; display:flex; flex-direction:column; gap:10px; flex:1 }
+    .progress{ height:8px; background:var(--beige); border-radius:999px; overflow:hidden; }
+    .bar{ height:100%; width:0; background:linear-gradient(90deg, var(--rose-300), var(--rose-600)); transition:width .3s }
+    .muted{ color:var(--muted); font-size:.92rem }
+
+    /* Modal */
+    dialog{ border:none; border-radius:16px; width:min(820px, 96vw); padding:0; box-shadow: 0 30px 80px rgba(0,0,0,.22) }
+    dialog::backdrop{ backdrop-filter: blur(3px); background:rgba(0,0,0,.2) }
+    .modal-head{ display:flex; align-items:center; justify-content:space-between; padding:14px 16px; background:var(--rose-50); border-bottom:1px solid var(--beige-2); position:sticky; top:0 }
+    .modal-body{ padding:16px; max-height:70dvh; overflow:auto }
+
+    .kbd{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:var(--beige); border:1px solid var(--beige-2); padding:2px 6px; border-radius:6px }
+
+    .empty{ text-align:center; padding:18px; border:1px dashed var(--beige-2); border-radius:12px; background:var(--offwhite) }
+
+    /* Prevent overflow issues */
+    .content-break { word-wrap: break-word; overflow-wrap: anywhere; }
+
+    /* Footer spacing */
+    .footer{ text-align:center; color:var(--muted); margin-top:18px; font-size:.9rem }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="panel">
+      <div class="logo">
+        <div class="mark" aria-hidden="true"></div>
+        <div>
+          <h1>Cozy Pantry</h1>
+          <div class="muted" style="font-size:.95rem">Plan, cook, and convert — all in one warm little nook ✨</div>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="recipes" role="tab" aria-selected="true">Recipes</button>
+        <button class="tab-btn" data-tab="pantry" role="tab" aria-selected="false">Pantry</button>
+        <button class="tab-btn" data-tab="add" role="tab" aria-selected="false">Add / Edit</button>
+        <button class="tab-btn" data-tab="convert" role="tab" aria-selected="false">Converter</button>
+      </nav>
+    </header>
+
+    <!-- Pantry + Suggestions -->
+    <section id="tab-pantry" class="section panel" hidden>
+      <div class="grid">
+        <div class="col-12">
+          <h2 style="margin:6px 0 10px">Your Pantry</h2>
+          <div class="muted">Type an ingredient and press <span class="kbd">Enter</span>. We'll suggest recipes that match your pantry automatically.</div>
+        </div>
+        <div class="col-8">
+          <input id="pantry-input" type="text" placeholder="e.g., eggs, milk, pasta, garlic" aria-label="Add pantry item"/>
+          <div id="pantry-list" class="chips" style="margin-top:10px"></div>
+          <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap">
+            <button id="clear-pantry" class="btn ghost">Clear pantry</button>
+            <button id="suggest-from-pantry" class="btn secondary">Show matching recipes</button>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="empty">
+            <div style="font-weight:700">Tip</div>
+            <div class="muted">You can paste a comma-separated list like: <em>tomato, basil, mozzarella</em>.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recipes -->
+    <section id="tab-recipes" class="section panel">
+      <div class="grid">
+        <div class="col-12">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:space-between">
+            <h2 style="margin:6px 0 10px">Suggested Recipes</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap">
+              <input id="search" type="text" placeholder="Search recipes..." style="max-width:240px" />
+              <select id="filter-availability" title="Filter by availability">
+                <option value="all">All</option>
+                <option value="make-now">Make now (no missing)</option>
+                <option value="few-missing">Few missing (≤ 2)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="col-12">
+          <div id="cards" class="cards"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Add / Edit -->
+    <section id="tab-add" class="section panel" hidden>
+      <h2 style="margin:6px 0 10px">Add a Recipe</h2>
+      <form id="recipe-form" class="grid" autocomplete="off">
+        <input type="hidden" id="recipe-id" />
+        <div class="col-6">
+          <label>Title
+            <input id="title" type="text" required placeholder="e.g., Creamy Garlic Pasta" />
+          </label>
+        </div>
+        <div class="col-6">
+          <label>Tags (comma separated)
+            <input id="tags" type="text" placeholder="e.g., vegetarian, quick" />
+          </label>
+        </div>
+        <div class="col-6">
+          <label>Ingredients (one per line)
+            <textarea id="ingredients" placeholder="2 cups pasta\n3 cloves garlic\n1 cup cream" required></textarea>
+          </label>
+        </div>
+        <div class="col-6">
+          <label>Directions
+            <textarea id="directions" placeholder="Step-by-step directions..." required></textarea>
+          </label>
+        </div>
+        <div class="col-6">
+          <label>Photo (optional)
+            <input id="photo" type="file" accept="image/*" />
+          </label>
+          <div id="photo-preview" style="margin-top:8px"></div>
+        </div>
+        <div class="col-6">
+          <label>Source (optional)
+            <input id="source" type="text" placeholder="Where this came from" />
+          </label>
+        </div>
+        <div class="col-12" style="display:flex; gap:8px; flex-wrap:wrap">
+          <button class="btn" type="submit">Save recipe</button>
+          <button class="btn ghost" type="reset" id="reset-form">Reset</button>
+          <button class="btn secondary" type="button" id="export-data">Export all</button>
+          <label class="btn ghost" for="import-file" style="cursor:pointer">Import</label>
+          <input id="import-file" type="file" accept="application/json" style="display:none" />
+        </div>
+      </form>
+      <div class="footer">Your recipes are stored locally on this device (using LocalStorage).</div>
+    </section>
+
+    <!-- Converter -->
+    <section id="tab-convert" class="section panel" hidden>
+      <h2 style="margin:6px 0 10px">Measurement Converter</h2>
+      <div class="grid">
+        <div class="col-12">
+          <div class="muted">Convert between common kitchen units. Weight ↔ volume needs an ingredient density (we've included handy presets).</div>
+        </div>
+        <div class="col-6">
+          <label>Value
+            <input id="conv-value" type="number" step="any" value="1" />
+          </label>
+        </div>
+        <div class="col-6"></div>
+        <div class="col-6">
+          <label>From
+            <select id="conv-from"></select>
+          </label>
+        </div>
+        <div class="col-6">
+          <label>To
+            <select id="conv-to"></select>
+          </label>
+        </div>
+        <div class="col-12">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+            <div class="pill">Density <input id="density" type="number" step="any" min="0" value="1" style="width:90px; margin-inline:6px"> g/ml</div>
+            <div class="chips">
+              <button type="button" class="btn ghost density" data-v="1">Water</button>
+              <button type="button" class="btn ghost density" data-v="1.03">Milk</button>
+              <button type="button" class="btn ghost density" data-v="0.53">Flour</button>
+              <button type="button" class="btn ghost density" data-v="0.85">Sugar</button>
+              <button type="button" class="btn ghost density" data-v="0.91">Butter</button>
+            </div>
+          </div>
+        </div>
+        <div class="col-12" style="display:flex; gap:8px; flex-wrap:wrap">
+          <button id="do-convert" class="btn">Convert</button>
+          <button id="swap-units" class="btn secondary" type="button">Swap</button>
+        </div>
+        <div class="col-12">
+          <div id="conv-result" class="panel" style="background:var(--rose-50)"></div>
+        </div>
+      </div>
+    </section>
+
+    <dialog id="recipe-modal">
+      <div class="modal-head">
+        <strong id="modal-title">Recipe</strong>
+        <div style="display:flex; gap:8px">
+          <button class="btn ghost" id="modal-edit">Edit</button>
+          <button class="btn secondary" id="modal-delete">Delete</button>
+          <button class="btn" id="modal-close">Close</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="modal-body-inner"></div>
+      </div>
+    </dialog>
+
+    <div class="footer">Built with ❤️ for cozy cooking. Mobile-friendly & offline-ready.</div>
+  </div>
+
+  <script>
+  // --- Utility helpers ---
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => [...document.querySelectorAll(sel)];
+  const uid = () => Math.random().toString(36).slice(2,10);
+
+  // Local storage
+  const STORAGE_KEY = 'cozy.recipes.v1';
+  const PANTRY_KEY = 'cozy.pantry.v1';
+
+  // Units configuration
+  const UNITS = {
+    // volume (ml)
+    tsp: { kind: 'volume', toML: 4.92892, label: 'tsp' },
+    tbsp:{ kind: 'volume', toML: 14.7868, label: 'tbsp' },
+    cup: { kind: 'volume', toML: 236.588, label: 'cup' },
+    ml:  { kind: 'volume', toML: 1, label: 'ml' },
+    dl:  { kind: 'volume', toML: 100, label: 'dl' },
+    l:   { kind: 'volume', toML: 1000, label: 'l' },
+    floz:{ kind: 'volume', toML: 29.5735, label: 'fl oz' },
+
+    // weight (g)
+    g:   { kind: 'weight', toG: 1, label: 'g' },
+    kg:  { kind: 'weight', toG: 1000, label: 'kg' },
+    oz:  { kind: 'weight', toG: 28.3495, label: 'oz' },
+    lb:  { kind: 'weight', toG: 453.592, label: 'lb' },
+  };
+
+  // Sample recipes
+  const SAMPLE = [
+    { id: uid(), title: 'Creamy Garlic Pasta', tags:['quick'],
+      ingredients: ['200 g pasta','3 cloves garlic','1 cup cream','30 g butter','salt','pepper','parmesan'],
+      directions: 'Boil pasta. Sauté garlic in butter. Add cream and simmer. Toss pasta, season, finish with parmesan.',
+      photo: '', source: '' },
+    { id: uid(), title: 'Simple Shakshuka', tags:['vegetarian','brunch'],
+      ingredients: ['1 tbsp olive oil','1 onion','2 cloves garlic','1 bell pepper','400 g canned tomato','4 eggs','paprika','salt','pepper'],
+      directions: 'Sauté onion, garlic, pepper. Add tomatoes & spices. Simmer, make wells, crack eggs, cover until set.',
+      photo: '', source: '' },
+    { id: uid(), title: 'Honey Soy Chicken Bowl', tags:['weeknight'],
+      ingredients: ['400 g chicken','2 tbsp soy sauce','1 tbsp honey','1 tsp garlic','rice','scallions','sesame'],
+      directions: 'Marinate chicken. Sear until done. Glaze with honey-soy. Serve over rice with scallions & sesame.',
+      photo: '', source: '' },
+    { id: uid(), title: 'Tomato Basil Bruschetta', tags:['snack','vegetarian'],
+      ingredients: ['baguette','3 tomatoes','basil','1 clove garlic','olive oil','salt','pepper'],
+      directions: 'Dice tomato, mix with basil, oil, seasoning. Toast bread rubbed with garlic, top and serve.',
+      photo: '', source: '' },
+  ];
+
+  // State
+  let RECIPES = loadRecipes();
+  let PANTRY = loadPantry();
+
+  function loadRecipes(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw){ localStorage.setItem(STORAGE_KEY, JSON.stringify(SAMPLE)); return SAMPLE.slice(); }
+      return JSON.parse(raw);
+    }catch(e){ console.warn('Failed to parse recipes, resetting', e); localStorage.setItem(STORAGE_KEY, JSON.stringify(SAMPLE)); return SAMPLE.slice(); }
+  }
+  function saveRecipes(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(RECIPES)); }
+
+  function loadPantry(){
+    try{ return JSON.parse(localStorage.getItem(PANTRY_KEY) || '[]'); } catch{ return []; }
+  }
+  function savePantry(){ localStorage.setItem(PANTRY_KEY, JSON.stringify(PANTRY)); }
+
+  // --- Tabs ---
+  $$('.tab-btn').forEach(b=> b.addEventListener('click', ()=> setTab(b.dataset.tab)));
+  function setTab(name){
+    $$('.tab-btn').forEach(b=> b.classList.toggle('active', b.dataset.tab===name));
+    $('#tab-recipes').hidden = name!=='recipes';
+    $('#tab-pantry').hidden = name!=='pantry';
+    $('#tab-add').hidden = name!=='add';
+    $('#tab-convert').hidden = name!=='convert';
+  }
+
+  // --- Pantry ---
+  const pantryInput = $('#pantry-input');
+  const pantryList = $('#pantry-list');
+  function renderPantry(){
+    pantryList.innerHTML = PANTRY.map((it,i)=>`<span class="pill">${escapeHTML(it)} <span class="x" title="Remove" data-remove="${i}">✕</span></span>`).join('');
+  }
+  pantryInput.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){
+      e.preventDefault();
+      const items = pantryInput.value.split(',').map(s=>s.trim()).filter(Boolean);
+      items.forEach(addPantryItem);
+      pantryInput.value='';
+    }
+  });
+  pantryList.addEventListener('click', e=>{
+    const i = e.target.getAttribute('data-remove');
+    if(i!==null){ PANTRY.splice(+i,1); savePantry(); renderPantry(); renderCards(); }
+  });
+  $('#clear-pantry').addEventListener('click', ()=>{ PANTRY = []; savePantry(); renderPantry(); renderCards(); });
+  $('#suggest-from-pantry').addEventListener('click', ()=> setTab('recipes'));
+  function addPantryItem(v){ if(!v) return; const norm = v.toLowerCase(); if(!PANTRY.map(x=>x.toLowerCase()).includes(norm)){ PANTRY.push(v); savePantry(); renderPantry(); renderCards(); } }
+
+  // --- Recipes list ---
+  const cards = $('#cards');
+  const search = $('#search');
+  const filterAvail = $('#filter-availability');
+
+  function normalize(str){ return str.toLowerCase().replace(/[^a-z0-9äöåé\s]/gi,''); }
+
+  function recipeMatchScore(recipe){
+    const have = new Set(PANTRY.map(x=> normalize(x)));
+    const ing = recipe.ingredients.map(i=> normalize(i).split(/\s+/).slice(-1)[0]);
+    let matched=0; let missing=0;
+    ing.forEach(i=>{ if([...have].some(h=> i.includes(h) || h.includes(i))) matched++; else missing++; });
+    const score = Math.round((matched / (ing.length||1)) * 100);
+    return { score, matched, missing };
+  }
+
+  function renderCards(){
+    const q = normalize(search.value || '');
+    const filter = filterAvail.value;
+    const sorted = RECIPES.slice().sort((a,b)=> recipeMatchScore(b).score - recipeMatchScore(a).score);
+    const filtered = sorted.filter(r=>{
+      const hay = normalize(r.title + ' ' + (r.tags||[]).join(' ') + ' ' + r.ingredients.join(' '));
+      if(q && !hay.includes(q)) return false;
+      const m = recipeMatchScore(r).missing;
+      if(filter==='make-now' && m!==0) return false;
+      if(filter==='few-missing' && m>2) return false;
+      return true;
+    });
+
+    if(!filtered.length){
+      cards.innerHTML = `<div class="empty">No recipes match yet — add pantry items or create your own!</div>`; return;
+    }
+
+    cards.innerHTML = filtered.map(r=>{
+      const {score, missing} = recipeMatchScore(r);
+      const badge = missing===0 ? 'Make now' : (missing<=2? `Missing ${missing}` : `Missing ${missing}`);
+      const img = r.photo ? `<img src="${r.photo}" alt="${escapeHTML(r.title)}">` : `<img alt="" src="data:image/svg+xml;utf8,${placeholderSVG()}" />`;
+      return `<article class="card" data-id="${r.id}" tabindex="0" aria-label="Open ${escapeHTML(r.title)}">
+        ${img}
+        <div class="content content-break">
+          <div style="display:flex; justify-content:space-between; gap:8px; align-items:center">
+            <strong>${escapeHTML(r.title)}</strong>
+            <span class="pill" title="Availability">${badge}</span>
+          </div>
+          <div class="progress" aria-hidden="true"><div class="bar" style="width:${score}%"></div></div>
+          <div class="muted">${(r.tags||[]).map(t=>`#${escapeHTML(t)}`).join(' ')}</div>
+        </div>
+      </article>`
+    }).join('');
+  }
+
+  cards.addEventListener('click', e=>{
+    const card = e.target.closest('.card');
+    if(card){ openRecipe(card.dataset.id); }
+  });
+  cards.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){
+      const card = e.target.closest('.card');
+      if(card){ openRecipe(card.dataset.id); }
+    }
+  });
+
+  function openRecipe(id){
+    const r = RECIPES.find(x=> x.id===id);
+    if(!r) return;
+    $('#modal-title').textContent = r.title;
+    $('#modal-edit').onclick = ()=>{ fillFormForEdit(r); setTab('add'); modal.close(); };
+    $('#modal-delete').onclick = ()=>{ if(confirm('Delete this recipe?')){ RECIPES = RECIPES.filter(x=>x.id!==id); saveRecipes(); renderCards(); modal.close(); } };
+
+    const {matched, missing, score} = recipeMatchScore(r);
+    const lists = `<ul>${r.ingredients.map(i=>`<li>${escapeHTML(i)}</li>`).join('')}</ul>`;
+    const img = r.photo ? `<img src="${r.photo}" alt="${escapeHTML(r.title)}" style="width:100%; max-height:280px; object-fit:cover; border-radius:12px"/>` : '';
+
+    $('#modal-body-inner').innerHTML = `
+      ${img}
+      <div class="muted" style="margin:8px 0">Availability score: <strong>${score}%</strong> — Missing <strong>${missing}</strong>, Have <strong>${matched}</strong></div>
+      <h3>Ingredients</h3>
+      ${lists}
+      <h3>Directions</h3>
+      <p class="content-break">${escapeHTML(r.directions)}</p>
+      ${r.source? `<div class="muted">Source: ${escapeHTML(r.source)}</div>`:''}
+    `;
+    modal.showModal();
+  }
+
+  const modal = $('#recipe-modal');
+  $('#modal-close').addEventListener('click', ()=> modal.close());
+
+  function fillFormForEdit(r){
+    $('#recipe-id').value = r.id;
+    $('#title').value = r.title;
+    $('#tags').value = (r.tags||[]).join(', ');
+    $('#ingredients').value = r.ingredients.join('\n');
+    $('#directions').value = r.directions;
+    $('#source').value = r.source||'';
+    if(r.photo){ $('#photo-preview').innerHTML = `<img src="${r.photo}" style="max-width:160px; border-radius:12px; border:1px solid var(--beige-2)"/>`; }
+    else { $('#photo-preview').innerHTML=''; }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // --- Add/Edit form ---
+  $('#photo').addEventListener('change', async (e)=>{
+    const file = e.target.files && e.target.files[0];
+    if(!file) return $('#photo-preview').innerHTML='';
+    const dataUrl = await fileToDataURL(file);
+    $('#photo-preview').innerHTML = `<img src="${dataUrl}" style="max-width:160px; border-radius:12px; border:1px solid var(--beige-2)"/>`;
+    $('#photo').dataset.preview = dataUrl;
+  });
+
+  $('#recipe-form').addEventListener('submit', (e)=>{
+    e.preventDefault();
+    const id = $('#recipe-id').value || uid();
+    const title = $('#title').value.trim();
+    const tags = $('#tags').value.split(',').map(s=>s.trim()).filter(Boolean);
+    const ingredients = $('#ingredients').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    const directions = $('#directions').value.trim();
+    const source = $('#source').value.trim();
+    const photo = $('#photo').dataset.preview || '';
+
+    const rec = { id, title, tags, ingredients, directions, source };
+    // Preserve old photo unless a new one was selected
+    const existing = RECIPES.find(r=> r.id===id);
+    rec.photo = photo || (existing? existing.photo : '');
+
+    if(existing){ Object.assign(existing, rec); }
+    else{ RECIPES.unshift(rec); }
+
+    saveRecipes();
+    renderCards();
+    e.target.reset();
+    $('#photo-preview').innerHTML='';
+    $('#photo').dataset.preview='';
+    $('#recipe-id').value='';
+    setTab('recipes');
+  });
+
+  $('#reset-form').addEventListener('click', ()=>{
+    $('#recipe-id').value=''; $('#photo-preview').innerHTML=''; $('#photo').dataset.preview='';
+  });
+
+  // Export / Import
+  $('#export-data').addEventListener('click', ()=>{
+    const blob = new Blob([JSON.stringify(RECIPES,null,2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'cozy-pantry-recipes.json';
+    a.click();
+  });
+  $('#import-file').addEventListener('change', async (e)=>{
+    const file = e.target.files && e.target.files[0]; if(!file) return;
+    try{
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if(Array.isArray(data)){
+        // Merge by id; new ones first
+        const byId = new Map(RECIPES.map(r=> [r.id, r]));
+        data.forEach(r=>{ if(r && r.id){ byId.set(r.id, r); } });
+        RECIPES = [...byId.values()];
+        saveRecipes(); renderCards(); alert('Imported successfully.');
+      } else throw new Error('Invalid format');
+    }catch(err){ alert('Import failed: '+err.message); }
+    e.target.value='';
+  });
+
+  // Search & filter
+  search.addEventListener('input', renderCards);
+  filterAvail.addEventListener('change', renderCards);
+
+  // --- Converter logic ---
+  const convFrom = $('#conv-from');
+  const convTo = $('#conv-to');
+  const convValue = $('#conv-value');
+  const density = $('#density');
+  const convResult = $('#conv-result');
+
+  function populateUnits(){
+    const opts = Object.entries(UNITS).map(([k,v])=> `<option value="${k}">${v.label}</option>`).join('');
+    convFrom.innerHTML = opts; convTo.innerHTML = opts;
+    convFrom.value='cup'; convTo.value='dl';
+  }
+  function convert(value, from, to, rho){
+    const A = UNITS[from]; const B = UNITS[to];
+    if(!A || !B) throw new Error('Unknown unit');
+    if(A.kind===B.kind){
+      if(A.kind==='volume'){
+        const ml = value * A.toML; return ml / B.toML;
+      } else {
+        const g = value * A.toG; return g / B.toG;
+      }
+    } else {
+      // Cross kind: need density (g/ml)
+      if(!rho || rho<=0) throw new Error('Density must be > 0 for weight↔volume');
+      if(A.kind==='volume' && B.kind==='weight'){
+        const ml = value * A.toML; const g = ml * rho; return g / B.toG;
+      } else if(A.kind==='weight' && B.kind==='volume'){
+        const g = value * A.toG; const ml = g / rho; return ml / B.toML;
+      }
+    }
+  }
+  $('#do-convert').addEventListener('click', ()=>{
+    try{
+      const v = parseFloat(convValue.value);
+      const from = convFrom.value; const to = convTo.value; const rho = parseFloat(density.value);
+      const out = convert(v, from, to, rho);
+      convResult.textContent = `${v} ${UNITS[from].label} = ${roundNice(out)} ${UNITS[to].label}`;
+    }catch(err){ convResult.textContent = 'Error: ' + err.message; }
+  });
+  $('#swap-units').addEventListener('click', ()=>{
+    const a = convFrom.value; convFrom.value = convTo.value; convTo.value = a; 
+  });
+  $$('.density').forEach(b=> b.addEventListener('click', ()=>{ density.value = b.dataset.v; }));
+
+  // --- Helpers ---
+  function roundNice(n){
+    if(!isFinite(n)) return n;
+    if(Math.abs(n) >= 100) return n.toFixed(1);
+    if(Math.abs(n) >= 10) return n.toFixed(2);
+    if(Math.abs(n) >= 1) return n.toFixed(2);
+    return n.toFixed(3);
+  }
+  function escapeHTML(s){ return s.replace(/[&<>"']/g, c=> ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c])); }
+  function fileToDataURL(file){ return new Promise((res,rej)=>{ const fr = new FileReader(); fr.onload = ()=> res(fr.result); fr.onerror = rej; fr.readAsDataURL(file); }); }
+  function placeholderSVG(){
+    const txt = encodeURIComponent('Cozy Pantry');
+    const bg = encodeURIComponent('#F2E7DA');
+    const fg = encodeURIComponent('#B25B83');
+    return `<svg xmlns='http://www.w3.org/2000/svg' width='640' height='360'><rect width='100%' height='100%' fill='${bg}'/><text x='50%' y='52%' dominant-baseline='middle' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-weight='700' font-size='28' fill='${fg}'>${txt}</text></svg>`;
+  }
+
+  // --- Init ---
+  function init(){
+    populateUnits();
+    renderPantry();
+    renderCards();
+  }
+  init();
+
+  </script>
+</body>
+</html>
