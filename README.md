@@ -1,0 +1,2 @@
+# cozy-pantry
+Recipe app
